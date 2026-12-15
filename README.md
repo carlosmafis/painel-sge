@@ -9,8 +9,11 @@ turmas e escreve um resumo numa issue chamada **“Painel do SGE”**, aqui mesm
 
 O GitHub avisa no seu celular quando o resumo chega.
 
-> **Só leitura.** O robô não salva, não edita e não envia nada no SGE. Ele também não guarda nenhum dado de aluno:
-> o resumo tem só contagens, datas e nomes de turma e componente.
+> **Só leitura, se você não mudar nada.** Do jeito que vem, o robô não salva, não edita e não envia nada no SGE.
+> Ele também não guarda nenhum dado de aluno: o resumo tem só contagens, datas e nomes de turma e componente.
+>
+> ✍️ **Opcional:** o robô também pode **registrar as aulas** que ficaram sem registro, usando o seu plano
+> quinzenal. Você aprova uma por uma, marcando uma caixinha na issue. Veja [Registrar aulas](#️-registrar-aulas-opcional).
 
 ---
 
@@ -42,6 +45,33 @@ Depois de salvo, **ninguém** consegue ler um segredo — nem você, nem quem ab
 
 ---
 
+## ✍️ Registrar aulas (opcional)
+
+Vem **desligado**. Quando você liga, o robô olha as aulas dos últimos 21 dias (e as de hoje) que **têm plano
+quinzenal** e ainda **não têm registro**. Para cada uma, ele prepara o registro com o conteúdo do plano
+(os conteúdos da quinzena são distribuídos pelas aulas, em ordem) e as habilidades do plano.
+
+**Para ligar:** **Settings → Secrets and variables → Actions → Variables → New repository variable**,
+nome `AUTOMACAO`, e um destes valores:
+
+| Valor | O que acontece |
+|---|---|
+| `desligada` (ou sem a variável) | Só aponta as pendências. Não grava nada. |
+| `aprovar` ✅ recomendado | As aulas preparadas aparecem na issue com uma **caixinha**. Você marca as que quer (dá pelo app do GitHub no celular) e, em uns 10 minutos, o robô registra só essas e troca a linha por **✅ registrada no SGE** ou **⚠️ não registrei: motivo**. |
+| `automatico` | Registra sozinho todo dia e lista na issue o que fez. Use só depois de conferir que os registros estão saindo do jeito que você quer. |
+
+Opcional: variável `ATIVIDADES_PADRAO` com o texto do campo **Atividades/Observações**
+(se não criar, vai *“Aula expositiva e dialogada.”*).
+
+**Cuidados**
+- Só vale a caixinha marcada **pelo dono do repositório**. Marcação de outra pessoa é ignorada.
+- O robô registra **o que está no plano**. Se a aula foi diferente (prova, evento, falta), **não marque** e registre à mão.
+- Ele não mexe em frequência, notas, planos nem avaliações. Também não apaga nem edita registros já feitos.
+- Turmas cujo plano não tem uma lista de conteúdos aparecem só como aviso (⚠️), sem caixinha.
+- Confira de vez em quando no SGE. O registro é seu, e a responsabilidade pelo que fica lá também.
+
+---
+
 ## Perguntas comuns
 
 **O robô errou quem é o professor nas “aulas do dia”.** Ele descobre sozinho pelo nome que aparece no horário de
@@ -62,6 +92,8 @@ nome `NOME_NO_HORARIO`, valor = o seu nome como aparece no horário do SGE (por 
 ## Segurança — como foi feito
 - O repositório é **seu e privado**; o usuário e a senha ficam como segredos de um ambiente que só o branch `main` usa.
 - O robô tem permissão só para **ler o próprio código** e **escrever na issue** do painel.
+- Registrar aulas só acontece se você criar a variável `AUTOMACAO`. No modo `aprovar`, o robô só roda quando
+  **o dono** edita a issue “Painel do SGE” e há caixinha marcada.
 - O navegador do robô só acessa o SGE (e o jQuery que a tela de login do SGE carrega do Google). Todo o resto é bloqueado.
 - Uma tentativa de login por dia; nada salvo em disco; sem prints; o registro do robô só mostra números.
 - As peças de fora são só o Playwright (navegador automático, versão fixa) e as ações oficiais do GitHub, travadas numa versão.

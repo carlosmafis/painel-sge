@@ -4,6 +4,8 @@ on:
   schedule:
     - cron: "4 21 * * 1-6"   # 18h04 no horário do Tocantins (UTC-3), de segunda a sábado
   workflow_dispatch: {}      # botão "Run workflow" para rodar na hora
+  issues:
+    types: [edited]          # você marcou uma aula para registrar na issue "Painel do SGE"
 
 # o robô só lê o próprio código e escreve na issue "Painel do SGE"; não mexe em mais nada
 permissions:
@@ -16,8 +18,15 @@ concurrency:
 
 jobs:
   painel:
-    # não roda no modelo original (ele não tem usuário nem senha); só nas cópias dos professores
-    if: github.repository != 'carlosmafis/painel-sge'
+    # não roda no modelo original (ele não tem usuário nem senha); só nas cópias dos professores.
+    # Pela issue, só quando o DONO do repositório marca uma aula, e só com a gravação ligada (AUTOMACAO).
+    if: >-
+      github.repository != 'carlosmafis/painel-sge' && (
+        github.event_name != 'issues' || (
+          github.event.issue.title == 'Painel do SGE' &&
+          github.event.sender.login == github.repository_owner &&
+          contains(github.event.issue.body, '- [x]') &&
+          (vars.AUTOMACAO == 'aprovar' || vars.AUTOMACAO == 'automatico')))
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     environment: sge          # o usuário e a senha só existem aqui, e só para o branch main
@@ -37,5 +46,8 @@ jobs:
           SGE_USUARIO: ${{ secrets.SGE_USUARIO }}
           SGE_SENHA: ${{ secrets.SGE_SENHA }}
           NOME_NO_HORARIO: ${{ vars.NOME_NO_HORARIO }}
+          AUTOMACAO: ${{ vars.AUTOMACAO }}
+          ATIVIDADES_PADRAO: ${{ vars.ATIVIDADES_PADRAO }}
+          MODO: ${{ github.event_name == 'issues' && 'registrar' || 'painel' }}
           GITHUB_TOKEN: ${{ github.token }}
         run: node robo.mjs
