@@ -16,6 +16,8 @@ concurrency:
 
 jobs:
   painel:
+    # não roda no modelo original (ele não tem usuário nem senha); só nas cópias dos professores
+    if: github.repository != 'carlosmafis/painel-sge'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     environment: sge          # o usuário e a senha só existem aqui, e só para o branch main
