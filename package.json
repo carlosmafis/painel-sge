@@ -1,0 +1,8 @@
+{
+  "name": "painel-sge",
+  "private": true,
+  "type": "module",
+  "description": "Robô do Painel do SGE (só leitura) para professores da rede estadual do Tocantins",
+  "scripts": { "robo": "node robo.mjs" },
+  "dependencies": { "playwright": "1.66.0" }
+}

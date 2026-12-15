@@ -1,0 +1,39 @@
+name: Painel do SGE
+
+on:
+  schedule:
+    - cron: "4 21 * * 1-6"   # 18h04 no horário do Tocantins (UTC-3), de segunda a sábado
+  workflow_dispatch: {}      # botão "Run workflow" para rodar na hora
+
+# o robô só lê o próprio código e escreve na issue "Painel do SGE"; não mexe em mais nada
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: painel-sge
+  cancel-in-progress: false
+
+jobs:
+  painel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    environment: sge          # o usuário e a senha só existem aqui, e só para o branch main
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Instalar o navegador automático
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Ler o SGE e atualizar o painel
+        env:
+          SGE_USUARIO: ${{ secrets.SGE_USUARIO }}
+          SGE_SENHA: ${{ secrets.SGE_SENHA }}
+          NOME_NO_HORARIO: ${{ vars.NOME_NO_HORARIO }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node robo.mjs
