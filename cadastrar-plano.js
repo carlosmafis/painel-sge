@@ -1,0 +1,65 @@
+// CADASTRAR PLANO DE AULA (grava no SGE só quando __CAD.salvar = true): abre "Adicionar" no Planejamento, escolhe
+// componente, periodicidade e período, preenche os campos com o plano da IA, confere e salva.
+window.__CAD_R = null;
+window.__CAD_P = (async () => {
+  const A = window.__CAD;
+  const r = { turma: A.turma, componente: A.componente, periodo: A.periodo, passos: [] };
+  const dorme = ms => new Promise(res => setTimeout(res, ms));
+  const espera = async (f, max = 15000) => { const t0 = Date.now(); while (Date.now() - t0 < max) { const v = f(); if (v) return v; await dorme(300); } return null; };
+  const vis = e => e && e.offsetParent;
+  const limpa = t => String(t || '').replace(/[ \t]+/g, ' ').trim();
+  const link = txt => [...document.querySelectorAll('a')].find(a => vis(a) && a.innerText.replace(/\s+/g, ' ').trim() === txt);
+  const clica = async txt => { const a = await espera(() => link(txt), 15000); if (!a) throw new Error('não achei "' + txt + '"'); a.click(); await dorme(800); };
+  const btn = (re, raiz = document) => [...raiz.querySelectorAll('button,a.btn')].find(b => vis(b) && re.test(b.innerText.replace(/\s+/g, ' ').trim()));
+  const rot = el => { const g = el.closest('.form-group,[class*=col-]'); const l = (el.id && document.querySelector('label[for="' + el.id + '"]')) || (g && g.querySelector('label')); return limpa(l ? l.innerText : ''); };
+  try {
+    const sel = document.getElementById('TurmaContextoId');
+    if (sel.value !== A.turmaV) { jQuery(sel).val(A.turmaV).trigger('change'); await dorme(4000); }
+    await clica('Planejamento'); await dorme(3000);
+    const tipo = await espera(() => document.querySelector('select[name=TipoDeRegistroPedagogicoId]'), 15000);
+    jQuery(tipo).val([...tipo.options].find(o => /^PLANO DE AULA$/i.test(o.text.trim())).value).trigger('change'); await dorme(2000);
+    btn(/^Adicionar$/).click(); await dorme(3500);
+    const modal = await espera(() => [...document.querySelectorAll('.modal')].find(m => vis(m) && m.querySelector('select[name=GradeEscolarId]')), 15000);
+    if (!modal) throw new Error('o formulário de adicionar não abriu');
+    const q = n => modal.querySelector(`select[name=${n}]`);
+    const escolhe = async (s, re, ms = 2500) => { const o = [...s.options].find(x => re.test(limpa(x.text))); if (!o) return false; jQuery(s).val(o.value).trigger('change'); try { jQuery(s).selectpicker('refresh'); } catch (e) {} await dorme(ms); return true; };
+    if (!(await escolhe(q('GradeEscolarId'), new RegExp('^' + A.componente + '$', 'i')))) throw new Error('componente não aparece: ' + A.componente);
+    if (!(await escolhe(q('Periodicidade'), /^Quinzenal$/i, 3500))) throw new Error('sem periodicidade quinzenal');
+    const per = await espera(() => [...q('Periodo').options].find(o => limpa(o.text) === A.periodo), 10000);
+    if (!per) throw new Error('o período já tem plano ou não está aberto: ' + A.periodo);
+    jQuery(q('Periodo')).val(per.value).trigger('change'); await dorme(2500);
+    r.passos.push('componente, quinzenal e período escolhidos');
+    const P = A.plano;
+    // listas: marca pelos números/códigos
+    const marca = (s, testa) => { if (!s) return 0; let n = 0; for (const o of s.options) { const ok = testa(limpa(o.text)); if (ok) { o.selected = true; n++; } } jQuery(s).trigger('change'); try { jQuery(s).multiselect('refresh'); } catch (e) {} try { jQuery(s).selectpicker('refresh'); } catch (e) {} return n; };
+    const multi = re => [...modal.querySelectorAll('select[multiple]')].find(s => re.test(rot(s)));
+    r.marcadas = {
+      gerais: marca(multi(/Competências Gerais/i), t => (P.competenciasGerais || []).some(n => t.startsWith(n + '.'))),
+      especificas: marca(multi(/Competências Específicas/i), t => (P.competenciasEspecificas || []).some(n => new RegExp('^Competência ' + n + '[.:]').test(t))),
+      habilidades: marca(multi(/HABILIDADES/i), t => (P.habilidades || []).some(c => t.includes(c))),
+    };
+    // textos: pelo rótulo; os dois "Outros" são objetivos (depois das habilidades) e conteúdos (depois dos objetos)
+    let outros = 0;
+    const preencher = (el, v) => { el.value = v || ''; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); };
+    for (const el of modal.querySelectorAll('textarea')) {
+      const rr = rot(el);
+      if (/^Outros$/i.test(rr)) preencher(el, outros++ === 0 ? P.objetivos : P.conteudos);
+      else if (/Unidade Temática/i.test(rr)) preencher(el, P.unidadeTematica);
+      else if (/^Metodologias?$/i.test(rr)) preencher(el, P.metodologias);
+      else if (/Recursos/i.test(rr)) preencher(el, P.recursos);
+      else if (/^Avaliação$/i.test(rr)) preencher(el, P.avaliacao);
+      else if (/^Refer/i.test(rr)) preencher(el, P.referencias);
+      else if (/^Observa/i.test(rr)) preencher(el, P.observacoes);
+    }
+    r.passos.push('campos preenchidos');
+    r.conferido = { outros, habilidades: r.marcadas.habilidades, conteudo: (P.conteudos || '').split('\n').length + ' linha(s)' };
+    if (!A.salvar) { const f = btn(/^Voltar$/, modal) || btn(/^×$/, modal); if (f) f.click(); r.passos.push('não salvei (prévia)'); window.__CAD_R = r; return; }
+    btn(/^Salvar$/, modal).click();
+    const ok = await espera(() => { const t = document.body.innerText; if (/Sucesso|salvo com sucesso/i.test(t)) return 'ok'; const e = [...document.querySelectorAll('.field-validation-error,.validation-summary-errors,.toast-error,.alert-danger')].find(vis); return e ? 'erro: ' + limpa(e.innerText).slice(0, 160) : null; }, 20000);
+    r.salvo = ok === 'ok';
+    if (!r.salvo) r.erro = ok || 'o SGE não confirmou';
+    r.passos.push(r.salvo ? 'salvo' : 'não salvou');
+  } catch (e) { r.erro = String(e.message).slice(0, 200); }
+  window.__CAD_R = r;
+})();
+'iniciado';

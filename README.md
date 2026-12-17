@@ -72,6 +72,36 @@ Opcional: variável `ATIVIDADES_PADRAO` com o texto do campo **Atividades/Observ
 
 ---
 
+## 🤖 IA para escrever os planos quinzenais (opcional)
+
+Com a gravação ligada (`AUTOMACAO` = `aprovar` ou `automatico`), você pode ligar também a **IA**. Ela lê o seu
+**Plano de Curso do semestre** no SGE e os seus dois últimos planos quinzenais, e escreve o plano da quinzena atual e
+da próxima que ainda estiverem sem plano: competências, habilidades (só as que você marcou no plano de curso),
+objetivos, conteúdos (um por aula), metodologias, recursos, avaliação, referências e observações, no seu estilo.
+Depois, as aulas são registradas a partir desses planos, como na seção acima.
+
+- Em `aprovar`: cada plano aparece na issue com **"ver o plano"** e uma caixinha. Você confere, marca e o robô cadastra.
+- Em `automatico`: cadastra sozinho e lista na issue o que fez.
+
+**A IA usa a sua assinatura do Claude** (Pro, Max ou superior), sem chave de API paga à parte. Para ligar:
+
+1. No computador, instale o Claude Code:
+   - Windows (PowerShell): `irm https://claude.ai/install.ps1 | iex`
+   - Mac ou Linux: `curl -fsSL https://claude.ai/install.sh | bash`
+2. Rode `claude setup-token`, entre com a sua conta do Claude e copie o token que aparecer.
+3. No seu repositório: **Settings → Environments → sge → Add environment secret**, nome
+   `CLAUDE_CODE_OAUTH_TOKEN`, e cole o token.
+
+Para desligar a IA, apague esse segredo.
+
+**Cuidados**
+- O token é **seu e pessoal**: use só no seu repositório. Não compartilhe com colegas: cada um cria o próprio.
+- O uso conta nos limites do seu plano do Claude (o robô faz poucos pedidos por dia).
+- A IA **não tem acesso a nada além do texto do pedido** (não lê arquivos, não roda comandos, não navega). Para ela vão só os seus planos, a turma e o componente; **nada de aluno**.
+- Confira os primeiros planos. O plano cadastrado é seu, e a responsabilidade pelo que fica no SGE também.
+
+---
+
 ## Perguntas comuns
 
 **O robô errou quem é o professor nas “aulas do dia”.** Ele descobre sozinho pelo nome que aparece no horário de
@@ -92,7 +122,7 @@ nome `NOME_NO_HORARIO`, valor = o seu nome como aparece no horário do SGE (por 
 ## Segurança — como foi feito
 - O repositório é **seu e privado**; o usuário e a senha ficam como segredos de um ambiente que só o branch `main` usa.
 - O robô tem permissão só para **ler o próprio código** e **escrever na issue** do painel.
-- Registrar aulas só acontece se você criar a variável `AUTOMACAO`. No modo `aprovar`, o robô só roda quando
+- Registrar aulas e cadastrar planos só acontece se você criar a variável `AUTOMACAO`; a IA, só com o segredo `CLAUDE_CODE_OAUTH_TOKEN`. No modo `aprovar`, o robô só roda quando
   **o dono** edita a issue “Painel do SGE” e há caixinha marcada.
 - O navegador do robô só acessa o SGE (e o jQuery que a tela de login do SGE carrega do Google). Todo o resto é bloqueado.
 - Uma tentativa de login por dia; nada salvo em disco; sem prints; o registro do robô só mostra números.

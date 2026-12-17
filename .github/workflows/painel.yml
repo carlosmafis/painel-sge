@@ -5,7 +5,7 @@ on:
     - cron: "4 21 * * 1-6"   # 18h04 no horário do Tocantins (UTC-3), de segunda a sábado
   workflow_dispatch: {}      # botão "Run workflow" para rodar na hora
   issues:
-    types: [edited]          # você marcou uma aula para registrar na issue "Painel do SGE"
+    types: [edited]          # você marcou uma aula ou um plano na issue "Painel do SGE"
 
 # o robô só lê o próprio código e escreve na issue "Painel do SGE"; não mexe em mais nada
 permissions:
@@ -28,7 +28,7 @@ jobs:
           contains(github.event.issue.body, '- [x]') &&
           (vars.AUTOMACAO == 'aprovar' || vars.AUTOMACAO == 'automatico')))
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 90
     environment: sge          # o usuário e a senha só existem aqui, e só para o branch main
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
@@ -41,10 +41,13 @@ jobs:
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
           npx playwright install --with-deps chromium
+      - name: Instalar a IA (Claude Code; só é usada se você criar o segredo CLAUDE_CODE_OAUTH_TOKEN)
+        run: npm install -g @anthropic-ai/claude-code@2.1.351 --no-audit --no-fund
       - name: Ler o SGE e atualizar o painel
         env:
           SGE_USUARIO: ${{ secrets.SGE_USUARIO }}
           SGE_SENHA: ${{ secrets.SGE_SENHA }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           NOME_NO_HORARIO: ${{ vars.NOME_NO_HORARIO }}
           AUTOMACAO: ${{ vars.AUTOMACAO }}
           ATIVIDADES_PADRAO: ${{ vars.ATIVIDADES_PADRAO }}
