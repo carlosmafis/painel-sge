@@ -34,9 +34,13 @@ window.__CAD_P = (async () => {
     // listas: marca pelos números/códigos
     const marca = (s, testa) => { if (!s) return 0; let n = 0; for (const o of s.options) { const ok = testa(limpa(o.text)); if (ok) { o.selected = true; n++; } } jQuery(s).trigger('change'); try { jQuery(s).multiselect('refresh'); } catch (e) {} try { jQuery(s).selectpicker('refresh'); } catch (e) {} return n; };
     const multi = re => [...modal.querySelectorAll('select[multiple]')].find(s => re.test(rot(s)));
+    // as listas carregam depois do período: espera aparecer alguma habilidade do componente
+    await espera(() => { const h = multi(/HABILIDADES/i); return h && [...h.options].some(o => /EM13[A-Z]{3}\d/.test(o.text) && (P.habilidades || []).some(c => o.text.includes(c))); }, 12000);
+    const hs = multi(/HABILIDADES/i);
+    r.diag = { habilidadesOpcoes: hs ? hs.options.length : -1, exemplo: hs ? [...hs.options].filter(o => /MAT/.test(o.text)).slice(0, 2).map(o => limpa(o.text).slice(0, 40)) : [], selects: [...modal.querySelectorAll('select[multiple]')].map(s => rot(s).slice(0, 30) + ':' + s.options.length) };
     r.marcadas = {
       gerais: marca(multi(/Competências Gerais/i), t => (P.competenciasGerais || []).some(n => t.startsWith(n + '.'))),
-      especificas: marca(multi(/Competências Específicas/i), t => (P.competenciasEspecificas || []).some(n => new RegExp('^Competência ' + n + '[.:]').test(t))),
+      especificas: marca(multi(/Competências Específicas/i), t => /matem/i.test(t) && (P.competenciasEspecificas || []).some(n => new RegExp('Competência ' + n + '[.:]').test(t))),
       habilidades: marca(multi(/HABILIDADES/i), t => (P.habilidades || []).some(c => t.includes(c))),
     };
     // textos: pelo rótulo; os dois "Outros" são objetivos (depois das habilidades) e conteúdos (depois dos objetos)
