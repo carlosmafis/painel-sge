@@ -15,12 +15,19 @@ window.__CAD_P = (async () => {
   try {
     const sel = document.getElementById('TurmaContextoId');
     if (sel.value !== A.turmaV) { jQuery(sel).val(A.turmaV).trigger('change'); await dorme(4000); }
-    await clica('Planejamento'); await dorme(3000);
-    const tipo = await espera(() => document.querySelector('select[name=TipoDeRegistroPedagogicoId]'), 15000);
-    jQuery(tipo).val([...tipo.options].find(o => /^PLANO DE AULA$/i.test(o.text.trim())).value).trigger('change'); await dorme(2000);
-    btn(/^Adicionar$/).click(); await dorme(3500);
-    // o modal é position:fixed (offsetParent fica null): confere pelo tamanho
-    const modal = await espera(() => [...document.querySelectorAll('.modal')].find(m => m.getBoundingClientRect().height > 0 && m.querySelector('select[name=GradeEscolarId]')), 15000);
+    // abre o "Adicionar" (tenta de novo se a tela demorar)
+    let modal = null;
+    for (let k = 0; k < 3 && !modal; k++) {
+      await clica('Planejamento'); await dorme(3000 + k * 2000);
+      const tipo = await espera(() => document.querySelector('select[name=TipoDeRegistroPedagogicoId]'), 15000);
+      if (!tipo) continue;
+      jQuery(tipo).val([...tipo.options].find(o => /^PLANO DE AULA$/i.test(o.text.trim())).value).trigger('change'); try { jQuery(tipo).selectpicker('refresh'); } catch (e) {} await dorme(2500);
+      const pq = await espera(() => btn(/^Pesquisar$/), 10000); if (pq) { pq.click(); await dorme(3000); }
+      const ad = await espera(() => btn(/^Adicionar$/), 15000);
+      if (!ad) continue;
+      ad.click();
+      modal = await espera(() => [...document.querySelectorAll('.modal')].find(m => m.getBoundingClientRect().height > 0 && m.querySelector('select[name=GradeEscolarId]')), 20000);
+    }
     if (!modal) throw new Error('o formulário de adicionar não abriu');
     const q = n => modal.querySelector(`select[name=${n}]`);
     const escolhe = async (s, re, ms = 2500) => { const o = [...s.options].find(x => re.test(limpa(x.text))); if (!o) return false; jQuery(s).val(o.value).trigger('change'); try { jQuery(s).selectpicker('refresh'); } catch (e) {} await dorme(ms); return true; };
