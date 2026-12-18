@@ -30,7 +30,9 @@ window.__CAD_P = (async () => {
     }
     if (!modal) throw new Error('o formulário de adicionar não abriu');
     const q = n => modal.querySelector(`select[name=${n}]`);
-    const escolhe = async (s, re, ms = 2500) => { const o = [...s.options].find(x => re.test(limpa(x.text))); if (!o) return false; jQuery(s).val(o.value).trigger('change'); try { jQuery(s).selectpicker('refresh'); } catch (e) {} await dorme(ms); return true; };
+    // só atualiza o enfeite visual que a lista já usa (chamar o plugin errado transforma a lista e quebra o SGE)
+    const atualiza = s => { const j = jQuery(s); try { if (j.data('multiselect')) j.multiselect('refresh'); } catch (e) {} try { if (j.data('selectpicker')) j.selectpicker('refresh'); } catch (e) {} try { if (j.data('select2')) j.trigger('change.select2'); } catch (e) {} };
+    const escolhe = async (s, re, ms = 2500) => { const o = [...s.options].find(x => re.test(limpa(x.text))); if (!o) return false; jQuery(s).val(o.value).trigger('change'); atualiza(s); await dorme(ms); return true; };
     if (!(await escolhe(q('GradeEscolarId'), new RegExp('^' + A.componente + '$', 'i')))) throw new Error('componente não aparece: ' + A.componente);
     if (!(await escolhe(q('Periodicidade'), /^Quinzenal$/i, 3500))) throw new Error('sem periodicidade quinzenal');
     const per = await espera(() => [...q('Periodo').options].find(o => limpa(o.text) === A.periodo), 10000);
@@ -39,7 +41,7 @@ window.__CAD_P = (async () => {
     r.passos.push('componente, quinzenal e período escolhidos');
     const P = A.plano;
     // listas: marca pelos números/códigos
-    const marca = (s, testa) => { if (!s) return 0; let n = 0; for (const o of s.options) { const ok = testa(limpa(o.text)); if (ok) { o.selected = true; n++; } } jQuery(s).trigger('change'); try { jQuery(s).multiselect('refresh'); } catch (e) {} try { jQuery(s).selectpicker('refresh'); } catch (e) {} return n; };
+    const marca = (s, testa) => { if (!s) return 0; let n = 0; for (const o of s.options) { const ok = testa(limpa(o.text)); if (ok) { o.selected = true; n++; } } jQuery(s).trigger('change'); atualiza(s); return n; };
     // listas do formulário: reconhece pelo conteúdo (o SGE recria as listas depois do período)
     const listas = () => [...document.querySelectorAll('select[multiple]')].filter(x => /ItemDoAgrupador/.test(x.name || ''));
     const multi = re => {
