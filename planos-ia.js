@@ -9,7 +9,7 @@ window.__PLANOS_IA_P = (async () => {
   const vis = e => e && e.offsetParent;
   const link = txt => [...document.querySelectorAll('a')].find(a => vis(a) && a.innerText.replace(/\s+/g, ' ').trim() === txt);
   const clica = async txt => { const a = await espera(() => link(txt), 15000); if (!a) throw new Error('não achei "' + txt + '"'); a.click(); await dorme(800); };
-  const btn = re => [...document.querySelectorAll('button,a.btn')].find(b => vis(b) && re.test(b.innerText.replace(/\s+/g, ' ').trim()));
+  const btn = re => [...document.querySelectorAll('button,a.btn,a')].find(b => vis(b) && re.test(b.innerText.replace(/\s+/g, ' ').trim()));
   const limpa = t => String(t || '').replace(/[ \t]+/g, ' ').trim();
   const rot = el => { const g = el.closest('.form-group,[class*=col-]'); const l = (el.id && document.querySelector('label[for="' + el.id + '"]')) || (g && g.querySelector('label')); return limpa(l ? l.innerText : ''); };
   const linhas = tb => { let rows = []; try { const n = jQuery(tb).DataTable().rows({ page: 'all' }).nodes(); for (let i = 0; i < n.length; i++) if (n[i] && n[i].cells) rows.push(n[i]); } catch (e) {} return rows.length ? rows : [...tb.tBodies[0].rows]; };
