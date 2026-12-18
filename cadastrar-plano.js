@@ -40,11 +40,19 @@ window.__CAD_P = (async () => {
     const P = A.plano;
     // listas: marca pelos números/códigos
     const marca = (s, testa) => { if (!s) return 0; let n = 0; for (const o of s.options) { const ok = testa(limpa(o.text)); if (ok) { o.selected = true; n++; } } jQuery(s).trigger('change'); try { jQuery(s).multiselect('refresh'); } catch (e) {} try { jQuery(s).selectpicker('refresh'); } catch (e) {} return n; };
-    const multi = re => [...modal.querySelectorAll('select[multiple]')].find(s => re.test(rot(s)));
+    // listas do formulário: reconhece pelo conteúdo (o SGE recria as listas depois do período)
+    const listas = () => [...document.querySelectorAll('select[multiple]')].filter(x => /ItemDoAgrupador/.test(x.name || ''));
+    const multi = re => {
+      const L = listas();
+      if (re.source.includes('HABILIDADES')) return L.find(x => [...x.options].some(o => /^\(?EM13[A-Z]{3}\d/.test(limpa(o.text))));
+      if (re.source.includes('Específicas')) return L.find(x => [...x.options].some(o => /Competência \d/.test(o.text)));
+      if (re.source.includes('Gerais')) return L.find(x => [...x.options].some(o => /^\d+\.\s?Conhecimento/.test(limpa(o.text))));
+      return L.find(x => re.test(rot(x)));
+    };
     // as listas carregam depois do período: espera aparecer alguma habilidade do componente
-    await espera(() => { const h = multi(/HABILIDADES/i); return h && [...h.options].some(o => /EM13[A-Z]{3}\d/.test(o.text) && (P.habilidades || []).some(c => o.text.includes(c))); }, 12000);
+    await espera(() => { const h = multi(/HABILIDADES/i); return h && [...h.options].some(o => (P.habilidades || []).some(c => o.text.includes(c))); }, 25000);
     const hs = multi(/HABILIDADES/i);
-    r.diag = { habilidadesOpcoes: hs ? hs.options.length : -1, exemplo: hs ? [...hs.options].filter(o => /MAT/.test(o.text)).slice(0, 2).map(o => limpa(o.text).slice(0, 40)) : [], selects: [...modal.querySelectorAll('select[multiple]')].map(s => rot(s).slice(0, 30) + ':' + s.options.length) };
+    r.diag = { habilidadesOpcoes: hs ? hs.options.length : -1, exemplo: hs ? [...hs.options].filter(o => /MAT/.test(o.text)).slice(0, 2).map(o => limpa(o.text).slice(0, 40)) : [], selects: listas().map(s => (s.name || '').slice(-4) + ':' + s.options.length) };
     r.marcadas = {
       gerais: marca(multi(/Competências Gerais/i), t => (P.competenciasGerais || []).some(n => t.startsWith(n + '.'))),
       especificas: marca(multi(/Competências Específicas/i), t => /matem/i.test(t) && (P.competenciasEspecificas || []).some(n => new RegExp('Competência ' + n + '[.:]').test(t))),
