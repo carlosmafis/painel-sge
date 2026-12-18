@@ -19,7 +19,8 @@ window.__CAD_P = (async () => {
     const tipo = await espera(() => document.querySelector('select[name=TipoDeRegistroPedagogicoId]'), 15000);
     jQuery(tipo).val([...tipo.options].find(o => /^PLANO DE AULA$/i.test(o.text.trim())).value).trigger('change'); await dorme(2000);
     btn(/^Adicionar$/).click(); await dorme(3500);
-    const modal = await espera(() => [...document.querySelectorAll('.modal')].find(m => vis(m) && m.querySelector('select[name=GradeEscolarId]')), 15000);
+    // o modal é position:fixed (offsetParent fica null): confere pelo tamanho
+    const modal = await espera(() => [...document.querySelectorAll('.modal')].find(m => m.getBoundingClientRect().height > 0 && m.querySelector('select[name=GradeEscolarId]')), 15000);
     if (!modal) throw new Error('o formulário de adicionar não abriu');
     const q = n => modal.querySelector(`select[name=${n}]`);
     const escolhe = async (s, re, ms = 2500) => { const o = [...s.options].find(x => re.test(limpa(x.text))); if (!o) return false; jQuery(s).val(o.value).trigger('change'); try { jQuery(s).selectpicker('refresh'); } catch (e) {} await dorme(ms); return true; };
